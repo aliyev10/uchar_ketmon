@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛸 Uchar Ketmon: Qishloq Marafoni 🛸</title>
+    <style>
+        body {
+            background-color: #f4edd8; 
+            background-image: radial-gradient(#e6d8b3 1px, transparent 0);
+            background-size: 24px 24px;
+            color: #3d2511;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-wrapper {
+            position: relative;
+            box-shadow: 0 10px 30px rgba(139, 69, 19, 0.25);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 6px solid #8b4513; 
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .ui-panel {
+            width: 480px;
+            background: #ffffff;
+            padding: 12px 20px;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 3px solid #0284c7; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .profile-box {
+            font-size: 14px;
+            font-weight: bold;
+            color: #0284c7;
+        }
+
+        .profile-name {
+            color: #3d2511;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .soqqa-box {
+            font-size: 18px;
+            font-weight: bold;
+            color: #d97706;
+            text-shadow: 1px 1px 0px #fef08a;
+        }
+
+        .btn-shop {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #78350f;
+        }
+
+        .btn-shop:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #78350f;
+        }
+
+        .shop-modal {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            background: #ffffff;
+            border: 4px solid #d97706;
+            border-radius: 20px;
+            padding: 20px;
+            z-index: 10;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            color: #3d2511;
+        }
+
+        .shop-tabs {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #f59e0b;
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .tab-btn.active {
+            background: #d97706;
+            color: white;
+            border-color: #b45309;
+        }
+
+        .tab-content {
+            display: none;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .shop-item {
+            background: #fef3c7;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #f59e0b;
+        }
+
+        .item-info {
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .item-title {
+            font-weight: bold;
+            display: block;
+        }
+
+        .btn-buy {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #047857;
+            font-size: 12px;
+        }
+
+        .btn-buy.equipped {
+            background: #3b82f6;
+            box-shadow: 0 3px 0 #1d4ed8;
+        }
+
+        .btn-close {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-panel">
+        <div class="profile-box">👤 Qahramon: <span id="player-name" class="profile-name" onclick="changeName()">Otaxon</span></div>
+        <div class="soqqa-box">💰 Hamyon: <span id="total-soqqa">0</span></div>
+        <button class="btn-shop" onclick="toggleShop()">🛒 Bozor</button>
+    </div>
+
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="480" height="600"></canvas>
+
+        <div class="shop-modal" id="shopModal">
+            <h2 style="color: #d97706; margin-top: 0; text-align: center;">🌾 Qishloq Bozori</h2>
+            
+            <div class="shop-tabs">
+                <button class="tab-btn active" onclick="switchTab('heroes')">👤 Qahramonlar</button>
+                <button class="tab-btn" onclick="switchTab('upgrades')">📦 Xaridlar</button>
+                <button class="tab-btn" onclick="switchTab('maps')">🗺️ Xaritalar</button>
+            </div>
+
+            <div id="tab-heroes" class="tab-content active">
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">Otaxon</span><span>Asl kiber-polvon</span></div>
+                    <button class="btn-buy equipped" id="btn-hero-otaxon" onclick="selectHero('otaxon')">Tanlangan</button>
+                </div>
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">Abdullajon</span><span>Afsonaviy o'zga sayyoralik bola</span></div>
+                    <button class="btn-buy" id="btn-hero-abdullajon" onclick="buyHero('abdullajon', 60)">💰 60</button>
+                </div>
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">Rais buva</span><span>"Hammani ketmoni uchsayu meniki uchmasa"</span></div>
+                    <button class="btn-buy" id="btn-hero-rais" onclick="buyHero('rais', 120)">💰 120</button>
+                </div>
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">Chingiz polvon</span><span>Asl qishloq polvoni</span></div>
+                    <button class="btn-buy" id="btn-hero-chingiz" onclick="buyHero('chingiz', 180)">💰 180</button>
+                </div>
+            </div>
+
+            <div id="tab-upgrades" class="tab-content">
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">🛡️ Qalqon</span><span>1 marta urilishdan himoya</span></div>
+                    <button class="btn-buy" id="btn-item-shield" onclick="buyItem('shield', 40)">💰 40</button>
+                </div>
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">🍵 Polvon Choy</span><span>Raund davomida soqqalar 2x (2 ta o'yinga)</span></div>
+                    <button class="btn-buy" id="btn-item-tea" onclick="buyItem('tea', 50)">💰 50</button>
+                </div>
+            </div>
+
+            <div id="tab-maps" class="tab-content">
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">Oltin Vodiy</span><span>Hozirgi yashil makon</span></div>
+                    <button class="btn-buy equipped" id="btn-map-default" onclick="selectMap('default')">Tanlangan</button>
+                </div>
+                <div class="shop-item">
+                    <div class="item-info"><span class="item-title">Qizilqum kiber-sahrosi</span><span>Sariq va qizg'ish cho'llar</span></div>
+                    <button class="btn-buy" id="btn-map-desert" onclick="buyMap('desert', 100)">💰 100</button>
+                </div>
+            </div>
+
+            <button class="btn-close" onclick="toggleShop()">Orqaga</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let totalSoqqalar = parseInt(localStorage.getItem('soqqalar')) || 0;
+        let playerName = localStorage.getItem('player_name') || 'Otaxon';
+        
+        let unlockedHeroes = JSON.parse(localStorage.getItem('unlocked_heroes')) || ['otaxon'];
+        let currentHero = localStorage.getItem('current_hero') || 'otaxon';
+
+        let unlockedMaps = JSON.parse(localStorage.getItem('unlocked_maps')) || ['default'];
+        let currentMap = localStorage.getItem('current_map') || 'default';
+        
+        let hasShield = false; 
+        let teaGamesCount = parseInt(localStorage.getItem('tea_games_count')) || 0; 
+
+        document.getElementById('total-soqqa').innerText = totalSoqqalar;
+        document.getElementById('player-name').innerText = playerName;
+
+        let otaxon = {
+            x: 80,
+            y: 250,
+            width: 55,
+            height: 65, 
+            gravity: 0.38,
+            velocity: 0,
+            jump: -6.8
+        };
+
+        let ustunlar = [];
+        let soqqalar = [];
+        let bulutlar = [];
+        let qushlar = [];
+        
+        let gameActive = true;
+        let frameCount = 0;
+        let joriySoqqa = 0; 
+        let bgOffset = 0; 
+
+        let isDay = true;
+        const TIME_CYCLE = 780; 
+
+        for (let i = 0; i < 3; i++) {
+            bulutlar.push({ x: Math.random() * canvas.width, y: Math.random() * 150 + 30, speed: Math.random() * 0.4 + 0.2, size: Math.random() * 20 + 20 });
+        }
+
+        function tekshirVaYaratElementlar() {
+            if (frameCount % 100 === 0) {
+                let masofa = 175; 
+                let minBalandlik = 60;
+                let maxBalandlik = canvas.height - masofa - 110;
+                let balandlik = Math.floor(Math.random() * (maxBalandlik - minBalandlik + 1)) + minBalandlik;
+
+                ustunlar.push({ x: canvas.width, y: 0, width: 75, height: balandlik, top: true });
+                ustunlar.push({ x: canvas.width, y: balandlik + masofa, width: 75, height: canvas.height - (balandlik + masofa), top: false });
+
+                soqqalar.push({
+                    x: canvas.width + 32,
+                    y: balandlik + (masofa / 2),
+                    radius: 12,
+                    collected: false
+                });
+            }
+
+            if (frameCount % 240 === 0 && bulutlar.length < 5) {
+                bulutlar.push({
+                    x: canvas.width + 50,
+                    y: Math.random() * 140 + 20,
+                    speed: Math.random() * 0.5 + 0.2,
+                    size: Math.random() * 20 + 20
+                });
+            }
+
+            if (frameCount % 300 === 0 && qushlar.length < 3 && currentMap === 'default') {
+                qushlar.push({
+                    x: canvas.width + 20,
+                    y: Math.random() * 200 + 50,
+                    speed: Math.random() * 1 + 1,
+                    wingPhase: 0
+                });
+            }
+        }
+
+        function chizAtmosferaVaFon() {
+            if (frameCount % TIME_CYCLE === 0) { isDay = !isDay; }
+
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            
+            // XARITA FON RANGI TEKSHIRUVI
+            if (currentMap === 'default') {
+                if (isDay) {
+                    skyGrad.addColorStop(0, "#bae6fd"); skyGrad.addColorStop(1, "#fef08a"); 
+                } else {
+                    skyGrad.addColorStop(0, "#0f172a"); skyGrad.addColorStop(1, "#1e1b4b"); 
+                }
+            } else if (currentMap === 'desert') {
+                // Cho'l va tog'lar uchun sariq va qizg'ish kombinatsiya
+                if (isDay) {
+                    skyGrad.addColorStop(0, "#f97316"); skyGrad.addColorStop(0.6, "#fdba74"); skyGrad.addColorStop(1, "#fef08a");
+                } else {
+                    skyGrad.addColorStop(0, "#431407"); skyGrad.addColorStop(1, "#7c2d12");
+                }
+            }
+            
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Quyosh / Oy
+            ctx.save();
+            ctx.shadowBlur = 30;
+            if (isDay) {
+                ctx.shadowColor = currentMap === 'desert' ? "#ea580c" : "#f59e0b"; 
+                ctx.fillStyle = "#fbbf24";
+                ctx.beginPath(); ctx.arc(380, 90, 40, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.shadowColor = "#e2e8f0"; ctx.fillStyle = "#f1f5f9";
+                ctx.beginPath(); ctx.arc(380, 90, 32, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+
+            // Bulutlar
+            ctx.fillStyle = isDay ? "rgba(255, 255, 255, 0.85)" : "rgba(100, 116, 139, 0.4)";
+            bulutlar.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                ctx.arc(b.x + b.size * 0.6, b.y - b.size * 0.4, b.size * 0.8, 0, Math.PI * 2);
+                ctx.arc(b.x + b.size * 1.2, b.y, b.size * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+                if (gameActive) b.x -= b.speed;
+            });
+
+            // Qushlar faqat Vodiyda uchadi
+            if (currentMap === 'default') {
+                ctx.strokeStyle = isDay ? "#475569" : "#020617"; ctx.lineWidth = 2.5;
+                qushlar.forEach(q => {
+                    q.wingPhase += 0.15;
+                    let wingY = Math.sin(q.wingPhase) * 8;
+                    ctx.beginPath(); ctx.moveTo(q.x - 12, q.y + wingY);
+                    ctx.quadraticCurveTo(q.x - 6, q.y - 6, q.x, q.y);
+                    ctx.quadraticCurveTo(q.x + 6, q.y - 6, q.x + 12, q.y + wingY);
+                    ctx.stroke();
+                    if (gameActive) q.x -= q.speed;
+                });
+            }
+
+            if (gameActive) bgOffset -= 0.5;
+
+            // TOG'LAR VA TO'PLAR RANGI (Dinamik xaritaga bog'liq)
+            ctx.styleTog1 = (currentMap === 'default') ? (isDay ? "#a7f3d0" : "#14532d") : (isDay ? "#ea580c" : "#9a3412");
+            ctx.fillStyle = ctx.styleTog1;
+            ctx.beginPath();
+            for (let i = 0; i <= canvas.width + 60; i += 60) {
+                let xPos = i + (bgOffset % 60);
+                let yPos = 370 + Math.sin(i * 0.04) * 22;
+                if (i === 0) ctx.moveTo(xPos, yPos); else ctx.lineTo(xPos, yPos);
+            }
+            ctx.lineTo(canvas.width, canvas.height); ctx.lineTo(0, canvas.height); ctx.fill();
+
+            ctx.styleTog2 = (currentMap === 'default') ? (isDay ? "#4ade80" : "#166534") : (isDay ? "#b45309" : "#7c2d12");
+            ctx.fillStyle = ctx.styleTog2;
+            ctx.beginPath();
+            for (let i = 0; i <= canvas.width + 60; i += 60) {
+                let xPos = i + ((bgOffset * 1.6) % 60);
+                let yPos = 450 + Math.cos(i * 0.03) * 15;
+                if (i === 0) ctx.moveTo(xPos, yPos); else ctx.lineTo(xPos, yPos);
+            }
+            ctx.lineTo(canvas.width, canvas.height); ctx.lineTo(0, canvas.height); ctx.fill();
+        }
+
+        function chizOtaxon() {
+            let cx = otaxon.x + otaxon.width / 2;
+            let cy = otaxon.y + otaxon.height / 2;
+
+            ctx.save();
+            ctx.shadowBlur = 10; ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+
+            // KETMON - yog'och dasta
+            ctx.save();
+            ctx.strokeStyle = "#92400e"; ctx.lineWidth = 6; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(cx - 20, cy + 24); ctx.lineTo(cx + 26, cy - 2); ctx.stroke();
+            // Dastadagi yog'och tolalari
+            ctx.strokeStyle = "#78350f"; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(cx - 18, cy + 21); ctx.lineTo(cx + 24, cy - 4); ctx.stroke();
+            // Changalni mahkamlovchi charm bog'ich
+            ctx.fillStyle = "#451a03";
+            for (let t = 0.1; t <= 0.4; t += 0.1) {
+                let bx = (cx - 20) + (46 * t), by = (cy + 24) - (26 * t);
+                ctx.beginPath(); ctx.ellipse(bx, by, 3.2, 4.2, -0.4, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+
+            // KETMON - yaltiroq metall pichoq
+            let bladeGrad = ctx.createLinearGradient(cx - 24, cy + 6, cx + 20, cy + 34);
+            bladeGrad.addColorStop(0, "#f1f5f9"); bladeGrad.addColorStop(0.45, "#cbd5e1"); bladeGrad.addColorStop(1, "#64748b");
+            ctx.fillStyle = bladeGrad;
+            ctx.beginPath(); ctx.arc(cx, cy + 18, 24, 0, Math.PI, false); ctx.fill();
+            ctx.strokeStyle = "#334155"; ctx.lineWidth = 2; ctx.stroke();
+            // Pichoq yorqinligi (jilo)
+            ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy + 18, 19, Math.PI * 0.15, Math.PI * 0.55); ctx.stroke();
+            // Dastani pichoqqa mahkamlovchi mis halqa
+            ctx.fillStyle = "#d97706";
+            ctx.beginPath(); ctx.arc(cx + 22, cy - 1, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#92400e"; ctx.lineWidth = 1; ctx.stroke();
+
+            if (currentHero === 'otaxon') {
+                // Chopon - yelkasi yumaloq, real tana shakli
+                ctx.fillStyle = "#1e3a8a";
+                ctx.beginPath();
+                ctx.moveTo(cx - 16, cy + 12);
+                ctx.lineTo(cx - 12, cy - 7);
+                ctx.quadraticCurveTo(cx - 12, cy - 15, cx - 4, cy - 15);
+                ctx.lineTo(cx + 4, cy - 15);
+                ctx.quadraticCurveTo(cx + 12, cy - 15, cx + 12, cy - 7);
+                ctx.lineTo(cx + 16, cy + 12);
+                ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1; ctx.stroke();
+
+                // Yoqa (V bichim, sariq hoshiya)
+                ctx.strokeStyle = "#eab308"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(cx - 6, cy - 14); ctx.lineTo(cx, cy); ctx.lineTo(cx + 6, cy - 14); ctx.stroke();
+
+                // Ichki oq ko'ylak
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath(); ctx.moveTo(cx - 10, cy - 16); ctx.quadraticCurveTo(cx - 14, cy + 4, cx, cy + 12); ctx.quadraticCurveTo(cx + 14, cy + 4, cx + 10, cy - 16); ctx.fill();
+
+                // Qo'llar - ketmon dastasini ushlab turgan
+                ctx.fillStyle = "#1e3a8a";
+                ctx.beginPath(); ctx.ellipse(cx - 15, cy + 9, 4.5, 8, 0.35, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1; ctx.stroke();
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath(); ctx.arc(cx - 18, cy + 16, 4, 0, Math.PI * 2); ctx.fill();
+
+                // Yuz
+                ctx.fillStyle = "#fbcfe8"; ctx.beginPath(); ctx.arc(cx, cy - 22, 11, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#374151"; ctx.fillRect(cx - 5, cy - 25, 3, 3); ctx.fillRect(cx + 2, cy - 25, 3, 3);
+                ctx.fillStyle = "#111827";
+                ctx.beginPath(); ctx.moveTo(cx - 11, cy - 30); ctx.lineTo(cx + 11, cy - 30); ctx.lineTo(cx + 7, cy - 40); ctx.lineTo(cx - 7, cy - 40); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 8px sans-serif"; ctx.fillText("* *", cx - 6, cy - 33);
+
+            } else if (currentHero === 'abdullajon') {
+                // Kurtka - yelkasi yumaloq, real tana shakli
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.moveTo(cx - 14, cy + 13);
+                ctx.lineTo(cx - 14, cy - 5);
+                ctx.quadraticCurveTo(cx - 14, cy - 15, cx - 5, cy - 15);
+                ctx.lineTo(cx + 5, cy - 15);
+                ctx.quadraticCurveTo(cx + 14, cy - 15, cx + 14, cy - 5);
+                ctx.lineTo(cx + 14, cy + 13);
+                ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 1.2; ctx.stroke();
+                // Zamonaviy zip chizig'i
+                ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(cx, cy - 13); ctx.lineTo(cx, cy + 11); ctx.stroke();
+                ctx.fillStyle = "#38bdf8"; ctx.fillRect(cx - 4, cy - 6, 8, 8);
+
+                // Qo'llar - ketmon dastasini ushlab turgan
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath(); ctx.ellipse(cx - 15, cy + 10, 4.5, 8, 0.35, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath(); ctx.arc(cx - 18, cy + 17, 4, 0, Math.PI * 2); ctx.fill();
+
+                // Yuz
+                ctx.fillStyle = "#fbcfe8"; ctx.beginPath(); ctx.arc(cx, cy - 22, 11, 0, Math.PI * 2); ctx.fill();
+
+                // Quloqlar
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath(); ctx.arc(cx - 11, cy - 21, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 11, cy - 21, 3, 0, Math.PI * 2); ctx.fill();
+
+                // SARIQ SOCH - tepada silliq qism
+                ctx.fillStyle = "#facc15";
+                ctx.beginPath(); ctx.arc(cx, cy - 28, 11, Math.PI, 2 * Math.PI); ctx.fill();
+                ctx.fillRect(cx - 11, cy - 28, 22, 3);
+                // Tikka turgan tutamlar (peshonaga tushib turadigan)
+                ctx.beginPath();
+                ctx.moveTo(cx - 8, cy - 29); ctx.lineTo(cx - 11, cy - 38); ctx.lineTo(cx - 4, cy - 30); ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(cx - 1, cy - 30); ctx.lineTo(cx, cy - 40); ctx.lineTo(cx + 3, cy - 30); ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(cx + 4, cy - 30); ctx.lineTo(cx + 11, cy - 37); ctx.lineTo(cx + 8, cy - 29); ctx.fill();
+
+                // QORA KO'ZOYNAK - ikkita to'garak linza + ko'prik + dastalar
+                ctx.fillStyle = "#0f172a";
+                ctx.beginPath(); ctx.ellipse(cx - 5.5, cy - 23, 5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(cx + 5.5, cy - 23, 5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillRect(cx - 1.5, cy - 24, 3, 2);
+                ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(cx - 10.5, cy - 24); ctx.lineTo(cx - 12, cy - 22); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cx + 10.5, cy - 24); ctx.lineTo(cx + 12, cy - 22); ctx.stroke();
+                // Linzadagi yorug' aks
+                ctx.fillStyle = "rgba(6, 182, 212, 0.6)";
+                ctx.beginPath(); ctx.arc(cx - 7, cy - 24.5, 1.4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 4, cy - 24.5, 1.4, 0, Math.PI * 2); ctx.fill();
+
+            } else if (currentHero === 'rais') {
+                // Kostyum - yelkasi yumaloq, real tana shakli
+                ctx.fillStyle = "#7c2d12";
+                ctx.beginPath();
+                ctx.moveTo(cx - 16, cy + 12);
+                ctx.lineTo(cx - 16, cy - 6);
+                ctx.quadraticCurveTo(cx - 16, cy - 14, cx - 7, cy - 14);
+                ctx.lineTo(cx + 7, cy - 14);
+                ctx.quadraticCurveTo(cx + 16, cy - 14, cx + 16, cy - 6);
+                ctx.lineTo(cx + 16, cy + 12);
+                ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = "#451a03"; ctx.lineWidth = 1; ctx.stroke();
+
+                // Oq yoqa va qizil galstuk
+                ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(cx - 5, cy - 14); ctx.lineTo(cx + 5, cy - 14); ctx.lineTo(cx, cy - 6); ctx.fill();
+                ctx.fillStyle = "#dc2626"; ctx.fillRect(cx - 2, cy - 6, 4, 10);
+
+                // Qo'llar - ketmon dastasini ushlab turgan
+                ctx.fillStyle = "#7c2d12";
+                ctx.beginPath(); ctx.ellipse(cx - 17, cy + 9, 4.5, 8, 0.35, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#451a03"; ctx.lineWidth = 1; ctx.stroke();
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath(); ctx.arc(cx - 20, cy + 16, 4, 0, Math.PI * 2); ctx.fill();
+
+                // Yuz
+                ctx.fillStyle = "#fbcfe8"; ctx.beginPath(); ctx.arc(cx, cy - 22, 11, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.ellipse(cx, cy - 19, 9, 3, 0, 0, Math.PI*2); ctx.fill(); 
+                // Salla / do'ppili bosh kiyim
+                ctx.fillStyle = "#451a03"; 
+                ctx.fillRect(cx - 18, cy - 31, 36, 4); ctx.fillRect(cx - 11, cy - 42, 22, 11); 
+                ctx.fillStyle = "#d97706"; ctx.fillRect(cx - 11, cy - 34, 22, 3); 
+
+            } else if (currentHero === 'chingiz') {
+                // Polvon libosi - yelkasi yumaloq, real tana shakli
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath();
+                ctx.moveTo(cx - 16, cy + 13);
+                ctx.lineTo(cx - 16, cy - 6);
+                ctx.quadraticCurveTo(cx - 16, cy - 15, cx - 7, cy - 15);
+                ctx.lineTo(cx + 7, cy - 15);
+                ctx.quadraticCurveTo(cx + 16, cy - 15, cx + 16, cy - 6);
+                ctx.lineTo(cx + 16, cy + 13);
+                ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.stroke();
+
+                // Qo'llar - ketmon dastasini ushlab turgan
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath(); ctx.ellipse(cx - 17, cy + 10, 4.5, 8, 0.35, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.stroke();
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath(); ctx.arc(cx - 20, cy + 17, 4, 0, Math.PI * 2); ctx.fill();
+
+                // Yuz - to'liq ochiq
+                ctx.fillStyle = "#fbcfe8";
+                ctx.beginPath(); ctx.arc(cx, cy - 22, 11, 0, Math.PI * 2); ctx.fill();
+
+                // Tabiiy yonoq qizarishi
+                ctx.fillStyle = "rgba(248, 113, 113, 0.28)";
+                ctx.beginPath(); ctx.arc(cx - 6.5, cy - 19, 2.3, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 6.5, cy - 19, 2.3, 0, Math.PI * 2); ctx.fill();
+
+                // QORA SOQOL - faqat iyak chizig'i bo'ylab, yonoqlar ochiq qoladi
+                ctx.fillStyle = "#27272a";
+                ctx.beginPath();
+                ctx.moveTo(cx - 7.5, cy - 17);
+                ctx.quadraticCurveTo(cx - 6.5, cy - 10, cx, cy - 9);
+                ctx.quadraticCurveTo(cx + 6.5, cy - 10, cx + 7.5, cy - 17);
+                ctx.quadraticCurveTo(cx, cy - 13.5, cx - 7.5, cy - 17);
+                ctx.fill();
+
+                // Ingichka mo'ylov
+                ctx.fillStyle = "#27272a";
+                ctx.fillRect(cx - 6, cy - 19.5, 4.5, 1.8);
+                ctx.fillRect(cx + 1.5, cy - 19.5, 4.5, 1.8);
+
+                // QORA SOCH - faqat tepada yupqa qavat, peshona va yon tomonlar ochiq
+                ctx.fillStyle = "#27272a";
+                ctx.beginPath(); ctx.arc(cx, cy - 29, 10.5, Math.PI * 1.08, Math.PI * 1.92); ctx.fill();
+            }
+
+            if (hasShield) {
+                ctx.strokeStyle = "rgba(59, 130, 246, 0.6)"; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(cx, cy - 10, 38, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function chizUstunlar() {
+            ustunlar.forEach(u => {
+                ctx.save();
+                
+                if (currentMap === 'default') {
+                    // BAMBUK/DARAXT TANASI - yashil gradient
+                    let woodGrad = ctx.createLinearGradient(u.x, 0, u.x + u.width, 0);
+                    woodGrad.addColorStop(0, "#166534"); woodGrad.addColorStop(0.35, "#22c55e");
+                    woodGrad.addColorStop(0.65, "#16a34a"); woodGrad.addColorStop(1, "#14532d");
+                    ctx.fillStyle = woodGrad;
+                    ctx.fillRect(u.x, u.y, u.width, u.height);
+
+                    // Silliqlik yorug'i (chap tarafda)
+                    ctx.fillStyle = "rgba(255,255,255,0.18)";
+                    ctx.fillRect(u.x + u.width * 0.18, u.y, u.width * 0.12, u.height);
+
+                    // Bambuk bo'g'inlari (halqalar)
+                    ctx.strokeStyle = "#14532d"; ctx.lineWidth = 4;
+                    for (let i = 28; i < u.height; i += 42) {
+                        ctx.beginPath();
+                        ctx.moveTo(u.x, u.y + i);
+                        ctx.quadraticCurveTo(u.x + u.width / 2, u.y + i + 4, u.x + u.width, u.y + i);
+                        ctx.stroke();
+                        // Bo'g'in ustidagi ingichka bezak
+                        ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(u.x, u.y + i + 3); ctx.lineTo(u.x + u.width, u.y + i + 3); ctx.stroke();
+                        ctx.strokeStyle = "#14532d"; ctx.lineWidth = 4;
+                    }
+
+                    // Chetlar bo'ylab mayin barglar
+                    ctx.fillStyle = "#4ade80";
+                    for (let i = 15; i < u.height - 15; i += 30) {
+                        ctx.beginPath(); ctx.ellipse(u.x + 4, u.y + i, 11, 6, Math.PI / 3.2, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.ellipse(u.x + u.width - 4, u.y + i + 15, 11, 6, -Math.PI / 3.2, 0, Math.PI * 2); ctx.fill();
+                    }
+
+                    // BO'SHLIQQA QARAGAN UCHIDA BARG TO'PI (chiroyli chegara)
+                    let tipY = u.top ? u.y + u.height : u.y;
+                    let dir = u.top ? 1 : -1;
+                    ctx.fillStyle = "#22c55e";
+                    ctx.beginPath(); ctx.ellipse(u.x + u.width / 2 - 16, tipY + dir * 8, 14, 8, -dir * 0.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(u.x + u.width / 2 + 16, tipY + dir * 8, 14, 8, dir * 0.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#4ade80";
+                    ctx.beginPath(); ctx.ellipse(u.x + u.width / 2, tipY + dir * 12, 17, 9, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#86efac";
+                    ctx.beginPath(); ctx.ellipse(u.x + u.width / 2, tipY + dir * 6, 11, 6, 0, 0, Math.PI * 2); ctx.fill();
+                } 
+                else if (currentMap === 'desert') {
+                    // QATLAMLI QUMTOSH QOYA - issiq gradient
+                    let desertGrad = ctx.createLinearGradient(u.x, 0, u.x + u.width, 0);
+                    desertGrad.addColorStop(0, "#7c2d12"); desertGrad.addColorStop(0.4, "#c2410c");
+                    desertGrad.addColorStop(0.7, "#ea580c"); desertGrad.addColorStop(1, "#7c2d12");
+                    ctx.fillStyle = desertGrad;
+                    ctx.fillRect(u.x, u.y, u.width, u.height);
+
+                    // Gorizontal tosh qatlamlari (mesa uslubi)
+                    for (let i = 12; i < u.height; i += 20) {
+                        ctx.fillStyle = (Math.floor(i / 20) % 2 === 0) ? "rgba(69,26,3,0.35)" : "rgba(251,191,36,0.22)";
+                        ctx.fillRect(u.x, u.y + i, u.width, 6);
+                    }
+
+                    // Yorug' qirra (quyosh tomondan)
+                    ctx.fillStyle = "rgba(254, 240, 138, 0.35)";
+                    ctx.fillRect(u.x, u.y, 5, u.height);
+                    ctx.fillStyle = "rgba(0,0,0,0.25)";
+                    ctx.fillRect(u.x + u.width - 5, u.y, 5, u.height);
+
+                    let tipY = u.top ? u.y + u.height : u.y;
+                    let dir = u.top ? 1 : -1;
+
+                    // Notekis qoya tishlari (uchida)
+                    ctx.fillStyle = "#78350f";
+                    for (let k = -1; k <= 1; k++) {
+                        ctx.beginPath();
+                        ctx.moveTo(u.x + u.width / 2 + k * 20 - 10, tipY);
+                        ctx.lineTo(u.x + u.width / 2 + k * 20, tipY + dir * (12 + Math.abs(k) * 6));
+                        ctx.lineTo(u.x + u.width / 2 + k * 20 + 10, tipY);
+                        ctx.closePath(); ctx.fill();
+                    }
+
+                    // Faqat pastdan o'sadigan ustunlarga kichik kaktus
+                    if (!u.top) {
+                        let bx = u.x + u.width / 2;
+                        ctx.fillStyle = "#15803d";
+                        ctx.fillRect(bx - 4, tipY - 24, 8, 24);
+                        ctx.fillRect(bx - 12, tipY - 16, 7, 12);
+                        ctx.fillRect(bx + 5, tipY - 16, 7, 12);
+                        ctx.strokeStyle = "#166534"; ctx.lineWidth = 1;
+                        for (let yy = 0; yy < 20; yy += 5) {
+                            ctx.beginPath(); ctx.moveTo(bx - 4, tipY - 2 - yy); ctx.lineTo(bx - 7, tipY - 2 - yy); ctx.stroke();
+                            ctx.beginPath(); ctx.moveTo(bx + 4, tipY - 2 - yy); ctx.lineTo(bx + 7, tipY - 2 - yy); ctx.stroke();
+                        }
+                        ctx.fillStyle = "#facc15";
+                        ctx.beginPath(); ctx.arc(bx, tipY - 24, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+
+                ctx.restore();
+                if (gameActive) u.x -= 3.2; 
+            });
+            ustunlar = ustunlar.filter(u => u.x + u.width > 0);
+        }
+
+        function chizSoqqalar() {
+            soqqalar.forEach(s => {
+                if (!s.collected) {
+                    ctx.fillStyle = "#fbbf24"; ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                    ctx.fillStyle = "#78350f"; ctx.font = "bold 12px sans-serif";
+                    ctx.fillText("S", s.x - 4, s.y + 4);
+
+                    if (gameActive) s.x -= 3.2;
+
+                    let distX = Math.abs(s.x - (otaxon.x + otaxon.width / 2));
+                    let distY = Math.abs(s.y - (otaxon.y + otaxon.height / 2));
+                    
+                    if (distX < (otaxon.width / 2 + s.radius) && distY < (otaxon.height / 2 + s.radius)) {
+                        s.collected = true;
+                        let daromad = (teaGamesCount > 0) ? 2 : 1;
+                        totalSoqqalar += daromad; joriySoqqa += daromad;
+                        document.getElementById('total-soqqa').innerText = totalSoqqalar;
+                        localStorage.setItem('soqqalar', totalSoqqalar);
+                    }
+                }
+            });
+            soqqalar = soqqalar.filter(s => s.x + s.radius > 0);
+        }
+
+        function tekshirToqnashuv() {
+            for (let i = 0; i < ustunlar.length; i++) {
+                let u = ustunlar[i];
+                if (otaxon.x < u.x + u.width && otaxon.x + otaxon.width > u.x &&
+                    otaxon.y < u.y + u.height && otaxon.y + otaxon.height > u.y) {
+                    if (hasShield) {
+                        hasShield = false; ustunlar = []; break;
+                    } else {
+                        gameOver();
+                    }
+                }
+            }
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            frameCount++;
+
+            chizAtmosferaVaFon();
+
+            if (gameActive) {
+                otaxon.velocity += otaxon.gravity; otaxon.y += otaxon.velocity;
+                if (otaxon.y + otaxon.height > canvas.height || otaxon.y < 0) {
+                    if (hasShield) {
+                        hasShield = false; otaxon.y = 250; otaxon.velocity = 0;
+                    } else {
+                        gameOver();
+                    }
+                }
+                tekshirVaYaratElementlar(); tekshirToqnashuv();
+            }
+
+            chizUstunlar(); chizSoqqalar(); chizOtaxon();
+
+            ctx.fillStyle = (currentMap === 'desert' && isDay) ? "#ffffff" : (isDay ? "#3d2511" : "#f8fafc"); 
+            ctx.font = "bold 20px sans-serif";
+            ctx.fillText(`Soqqa: ${joriySoqqa}`, 20, 40);
+
+            if (hasShield) {
+                ctx.fillStyle = "#3b82f6"; ctx.font = "bold 13px sans-serif"; ctx.fillText("🛡️ Qalqon Faol", 20, 70);
+            }
+            if (teaGamesCount > 0) {
+                ctx.fillStyle = "#10b981"; ctx.font = "bold 13px sans-serif";
+                ctx.fillText(`🍵 Polvon Choy (2X Faol): ${teaGamesCount} ta o'yin qoldi`, 20, 95);
+            }
+
+            if (!gameActive) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.55)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center";
+                ctx.fillText("Ketmon yiqildi! 😭", canvas.width / 2, canvas.height / 2 - 25);
+                ctx.font = "16px sans-serif"; ctx.fillText("Qayta uchish uchun Ekranni yoki Probelni bosing", canvas.width / 2, canvas.height / 2 + 15);
+                ctx.textAlign = "start";
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function harakat() {
+            if (gameActive) { otaxon.velocity = otaxon.jump; } else { resetGame(); }
+        }
+
+        function changeName() {
+            let newName = prompt("Polvon, ismingizni kiriting:", playerName);
+            if (newName && newName.trim() !== "") {
+                playerName = newName.trim(); localStorage.setItem('player_name', playerName);
+                document.getElementById('player-name').innerText = playerName;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); harakat(); } });
+        canvas.addEventListener('click', (e) => { e.preventDefault(); harakat(); });
+
+        function gameOver() {
+            if (gameActive) {
+                gameActive = false;
+                if (teaGamesCount > 0) {
+                    teaGamesCount--;
+                    localStorage.setItem('tea_games_count', teaGamesCount);
+                }
+                localStorage.setItem('soqqalar', totalSoqqalar);
+            }
+        }
+
+        function resetGame() {
+            otaxon.y = 250; otaxon.velocity = 0;
+            ustunlar = []; soqqalar = []; bulutlar = []; qushlar = [];
+            joriySoqqa = 0; frameCount = 0; isDay = true; gameActive = true;
+
+            for (let i = 0; i < 3; i++) {
+                bulutlar.push({ x: Math.random() * canvas.width, y: Math.random() * 150 + 30, speed: Math.random() * 0.4 + 0.2, size: Math.random() * 20 + 20 });
+            }
+        }
+
+        function toggleShop() {
+            const modal = document.getElementById('shopModal');
+            modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+            updateShopUI();
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            if(event) event.target.classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        function updateShopUI() {
+            ['otaxon', 'abdullajon', 'rais', 'chingiz'].forEach(h => {
+                let btn = document.getElementById(`btn-hero-${h}`);
+                if (!btn) return;
+                if (currentHero === h) {
+                    btn.innerText = "Tanlangan"; btn.className = "btn-buy equipped"; btn.onclick = null;
+                } else if (unlockedHeroes.includes(h)) {
+                    btn.innerText = "Tanlash"; btn.className = "btn-buy"; btn.style.background = "#3b82f6";
+                    btn.onclick = () => selectHero(h);
+                }
+            });
+
+            // XARITALAR INTERFEYS YANGILANISHI
+            ['default', 'desert'].forEach(m => {
+                let btn = document.getElementById(`btn-map-${m}`);
+                if (!btn) return;
+                if (currentMap === m) {
+                    btn.innerText = "Tanlangan"; btn.className = "btn-buy equipped"; btn.onclick = null;
+                } else if (unlockedMaps.includes(m)) {
+                    btn.innerText = "Tanlash"; btn.className = "btn-buy"; btn.style.background = "#3b82f6";
+                    btn.onclick = () => selectMap(m);
+                }
+            });
+
+            document.getElementById('btn-item-shield').innerText = hasShield ? "Olindi" : "💰 40";
+            document.getElementById('btn-item-tea').innerText = (teaGamesCount > 0) ? `Faol (${teaGamesCount})` : "💰 50";
+        }
+
+        function buyHero(heroId, price) {
+            if (unlockedHeroes.includes(heroId)) return;
+            if (totalSoqqalar >= price) {
+                totalSoqqalar -= price; unlockedHeroes.push(heroId);
+                localStorage.setItem('soqqalar', totalSoqqalar);
+                localStorage.setItem('unlocked_heroes', JSON.stringify(unlockedHeroes));
+                document.getElementById('total-soqqa').innerText = totalSoqqalar;
+                selectHero(heroId);
+            } else { alert("Mablag' yetarli emas!"); }
+        }
+
+        function selectHero(heroId) {
+            if (unlockedHeroes.includes(heroId)) {
+                currentHero = heroId; localStorage.setItem('current_hero', currentHero);
+                let displayTitle = heroId === 'rais' ? 'Rais buva' : heroId.charAt(0).toUpperCase() + heroId.slice(1);
+                document.getElementById('player-name').innerText = displayTitle;
+                updateShopUI();
+            }
+        }
+
+        // XARITANI SOTIB OLISH LOGIKASI
+        function buyMap(mapId, price) {
+            if (unlockedMaps.includes(mapId)) return;
+            if (totalSoqqalar >= price) {
+                totalSoqqalar -= price; unlockedMaps.push(mapId);
+                localStorage.setItem('soqqalar', totalSoqqalar);
+                localStorage.setItem('unlocked_maps', JSON.stringify(unlockedMaps));
+                document.getElementById('total-soqqa').innerText = totalSoqqalar;
+                selectMap(mapId);
+            } else { alert("Xarita uchun soqqangiz etarli emas!"); }
+        }
+
+        function selectMap(mapId) {
+            if (unlockedMaps.includes(mapId)) {
+                currentMap = mapId; localStorage.setItem('current_map', currentMap);
+                updateShopUI();
+                resetGame();
+            }
+        }
+
+        function buyItem(itemType, price) {
+            if (itemType === 'shield' && hasShield) return;
+            if (itemType === 'tea' && teaGamesCount > 0) return;
+
+            if (totalSoqqalar >= price) {
+                totalSoqqalar -= price; localStorage.setItem('soqqalar', totalSoqqalar);
+                document.getElementById('total-soqqa').innerText = totalSoqqalar;
+                if (itemType === 'shield') hasShield = true;
+                if (itemType === 'tea') { teaGamesCount = 2; localStorage.setItem('tea_games_count', teaGamesCount); }
+                updateShopUI();
+                alert("Xarid muvaffaqiyatli yakunlandi!");
+            } else { alert("Soqqangiz kamlik qilyapti!"); }
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
